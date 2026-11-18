@@ -73,6 +73,14 @@ and blanks any `OPENCODE_*` variables inherited from the user's shell (see
 Without that AionCore build the Code tab shows the "opencode not found" notice unless opencode is on
 `PATH`. During development point `AIONUI_BACKEND_BIN` at the patched binary (as for the newapi overlay).
 
+## Build script fix
+
+`packages/shared-scripts/src/prepare-aioncore.js` carries one more edit, marked `fork(build)`:
+`copyDirectorySafe` passes `verbatimSymlinks: true` to `fs.cpSync`. Without it the relative symlinks
+of the bundled Node (`bin/npm`, `bin/npx`, `bin/corepack`) are rewritten to absolute paths on the
+build machine when a local bundle (`AIONUI_BACKEND_LOCAL_BUNDLE_DIR`) is copied, which breaks them in
+the installed app and fails macOS signature verification. Re-apply: add the option to that call.
+
 ## Syncing with upstream
 
 The upstream remote is `upstream` (iOfficeAI/AionUi); `origin` is the fork (attodev/AionUi). Record the upstream commit the overlay is based on
@@ -99,4 +107,4 @@ ever occur in commit (2).
 
 - Non-chat locales carry machine translations by the implementer and should be reviewed.
 - After re-login a running opencode runtime keeps the old key until it is restarted.
-- Platforms other than linux-x64 are not locked in the backend yet.
+- Only linux-x64 and darwin-arm64 are locked in the backend; other platforms get no bundled opencode.

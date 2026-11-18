@@ -72,7 +72,9 @@ function copyFileSafe(sourcePath, targetPath) {
 
 function copyDirectorySafe(sourcePath, targetPath) {
   ensureDirectory(path.dirname(targetPath));
-  fs.cpSync(sourcePath, targetPath, { recursive: true, force: true });
+  // fork(build): verbatimSymlinks keeps relative symlinks (node/bin/npm) relative; without it they
+  // are rewritten to absolute paths on the build machine and break in the installed app.
+  fs.cpSync(sourcePath, targetPath, { recursive: true, force: true, verbatimSymlinks: true });
 }
 
 function ensureExecutableMode(filePath) {
