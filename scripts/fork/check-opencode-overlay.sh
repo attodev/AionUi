@@ -18,6 +18,8 @@ owned=(
   "$D/renderer/pages/code-start/CodeStartPage.tsx"
   "$D/renderer/pages/code-start/useCodeTab.ts"
   "$D/renderer/pages/code-start/chatAssistants.ts"
+  "$D/renderer/pages/code-start/settingsTabs.ts"
+  tests/unit/renderer/settingsTabs.test.ts
   tests/unit/renderer/chatAssistants.test.ts
   tests/unit/renderer/useCustomAgentsLoader.dom.test.tsx
   tests/unit/renderer/CodeStartPage.dom.test.tsx
@@ -35,6 +37,30 @@ absent() { checks=$((checks + 1)); if grep -qF -- "$2" "$1" 2>/dev/null; then mi
 R=$D/renderer/components/layout/Router.tsx
 hook "$R" "React.lazy(() => import('@renderer/pages/code-start')); // fork(opencode)" "Guid lazy import points at pages/code-start"
 absent "$R" "import('@renderer/pages/guid')" "Router must not lazy-import pages/guid directly"
+hook "$R" "import { DEFAULT_SETTINGS_PATH } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)" "settings default path import"
+hook "$R" "{/* fork(opencode) */}" "marker above the /settings redirect"
+checks=$((checks + 1))
+grep -qF "<Route path='/settings' element={<Navigate to={DEFAULT_SETTINGS_PATH} replace />} />" "$R" || miss "$R: /settings must redirect to DEFAULT_SETTINGS_PATH"
+
+# Agents settings tab is hidden
+SS=$D/renderer/pages/settings/components/SettingsSider.tsx
+hook "$SS" "import { removeHiddenSettingsTabs, visibleGroupHeaders } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)" "settingsTabs import"
+hook "$SS" "removeHiddenSettingsTabs(result); // fork(opencode)" "hidden tabs removed from the sider"
+hook "$SS" "const groupHeaders = visibleGroupHeaders(GROUP_HEADER_BEFORE, BUILTIN_TAB_IDS); // fork(opencode)" "group headers re-keyed"
+SW=$D/renderer/pages/settings/components/SettingsPageWrapper.tsx
+hook "$SW" "import { isVisibleSettingsTab } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)" "settingsTabs import"
+hook "$SW" "return BUILTIN_TAB_IDS.filter(isVisibleSettingsTab).map((id) => builtinMap[id]); // fork(opencode)" "hidden tabs removed from the page nav"
+SI=$D/renderer/components/layout/Sider/index.tsx
+hook "$SI" "import { DEFAULT_SETTINGS_PATH } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)" "settings default path import"
+hook "$SI" "      // fork(opencode)" "marker above the settings button target"
+checks=$((checks + 1))
+grep -qF "navigate(DEFAULT_SETTINGS_PATH)" "$SI" || miss "$SI: settings button must navigate to DEFAULT_SETTINGS_PATH"
+absent "$SI" "navigate('/settings/agent')" "settings button must not open the hidden Agents tab"
+SQ=$D/renderer/pages/guid/components/QuickActionButtons.tsx
+hook "$SQ" "import { settingsShortcutStyle } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)" "settingsTabs import"
+hook "$SQ" "          // fork(opencode)" "marker above the remote connection shortcut style"
+checks=$((checks + 1))
+grep -qF "style={settingsShortcutStyle('webui', quickActionStyle(hoveredQuickAction === 'webui'))}" "$SQ" || miss "$SQ: remote connection shortcut must use settingsShortcutStyle"
 
 K=$D/common/config/configKeys.ts
 hook "$K" "'guid.lastStartTab': StartTab | undefined; // fork(opencode)" "guid.lastStartTab key"

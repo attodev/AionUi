@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Tooltip } from '@arco-design/web-react';
 import { getSiderTooltipProps } from '@/renderer/utils/ui/siderTooltip';
+import { removeHiddenSettingsTabs, visibleGroupHeaders } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)
 
 /** Builtin settings tab IDs in display order (must match router paths). */
 export const BUILTIN_TAB_IDS = [
@@ -124,6 +125,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
 
     // Start with ordered builtin IDs, hiding desktop-only tabs in browser mode
     const result: SiderItem[] = BUILTIN_TAB_IDS.filter((id) => isDesktop || id !== 'pet').map((id) => builtinMap[id]);
+    removeHiddenSettingsTabs(result); // fork(opencode)
 
     // Extension tabs with position anchoring
     const beforeMap = new Map<string, IExtensionSettingsTab[]>();
@@ -189,7 +191,8 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
     // builtin — not the builtin itself. Otherwise such an extension would render
     // above the header and visually belong to the previous group.
     const headerAt = new Map<number, string>();
-    for (const [builtinId, headerKey] of Object.entries(GROUP_HEADER_BEFORE)) {
+    const groupHeaders = visibleGroupHeaders(GROUP_HEADER_BEFORE, BUILTIN_TAB_IDS); // fork(opencode)
+    for (const [builtinId, headerKey] of Object.entries(groupHeaders)) {
       const builtinIdx = result.findIndex((item) => item.id === builtinId);
       if (builtinIdx < 0) continue;
       const beforeCount = beforeMap.get(builtinId)?.length ?? 0;

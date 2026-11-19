@@ -11,6 +11,7 @@ import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry, SiderAssistantEntr
 import SiderFooter from './SiderFooter';
 import TeamSiderSection from './TeamSiderSection';
 import siderStyles from './Sider.module.css';
+import { DEFAULT_SETTINGS_PATH } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)
 
 const WorkspaceGroupedHistory = React.lazy(() => import('@renderer/pages/conversation/GroupedHistory'));
 const SettingsSider = React.lazy(() => import('@renderer/pages/settings/components/SettingsSider'));
@@ -64,7 +65,8 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
         console.error('Navigation failed:', error);
       });
     } else {
-      Promise.resolve(navigate('/settings/agent')).catch((error) => {
+      // fork(opencode)
+      Promise.resolve(navigate(DEFAULT_SETTINGS_PATH)).catch((error) => {
         console.error('Navigation failed:', error);
       });
     }

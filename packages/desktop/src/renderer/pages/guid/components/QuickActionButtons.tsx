@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import styles from '../index.module.css';
+import { settingsShortcutStyle } from '@renderer/pages/code-start/settingsTabs'; // fork(opencode)
 
 type QuickActionButtonsProps = {
   onOpenLink: (url: string) => void;
@@ -170,7 +171,8 @@ const QuickActionButtons: React.FC<QuickActionButtonsProps> = ({
         </div>
         <div
           className='group inline-flex items-center justify-center h-36px min-w-36px max-w-36px px-0 rd-999px bg-fill-0 cursor-pointer overflow-hidden whitespace-nowrap hover:max-w-200px hover:px-14px hover:justify-start hover:gap-8px transition-[max-width,padding,border-radius,box-shadow] duration-420 ease-in-out'
-          style={quickActionStyle(hoveredQuickAction === 'webui')}
+          // fork(opencode)
+          style={settingsShortcutStyle('webui', quickActionStyle(hoveredQuickAction === 'webui'))}
           onMouseEnter={() => setHoveredQuickAction('webui')}
           onMouseLeave={() => setHoveredQuickAction(null)}
           onClick={handleOpenWebUI}
