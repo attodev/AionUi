@@ -406,7 +406,9 @@ export function composeMessageWithIndex(
   // replace the existing item in place instead of appending duplicates.
   if (message.msg_id) {
     const existingIdx = index.msgIdIndex.get(message.msg_id);
-    if (existingIdx !== undefined && existingIdx < list.length) {
+    // fork(opencode): a turn's error notice shares its msg_id; it must not wipe out a card or the reply
+    const isNoticeOverOther = message.type === 'tips' && list[existingIdx ?? -1]?.type !== 'tips';
+    if (existingIdx !== undefined && existingIdx < list.length && !isNoticeOverOther) {
       const existingMsg = list[existingIdx];
       const newList = list.slice();
       newList[existingIdx] = {

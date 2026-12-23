@@ -25,6 +25,8 @@ owned=(
   tests/unit/renderer/CodeStartPage.dom.test.tsx
   tests/unit/renderer/StartTabs.dom.test.tsx
   tests/unit/renderer/useCodeTab.dom.test.tsx
+  "$D/renderer/pages/conversation/Messages/useToolCallEnded.ts"
+  tests/unit/renderer/endedPermissionCard.dom.test.tsx
   docs/fork/opencode-overlay.md
 )
 for f in "${owned[@]}"; do checks=$((checks + 1)); [[ -f $f ]] || miss "fork-owned file $f"; done
@@ -89,7 +91,24 @@ hook "$M" "const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)
 hook "$M" "const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)" "thinking branch"
 checks=$((checks + 1))
 [[ $(grep -cF "lastIndexBeforeSubagentCards(list); // fork(opencode)" "$M") -eq 2 ]] || miss "$M: both the text and the thinking branch must look past subagent cards"
+hook "$M" "// fork(opencode): a turn's error notice shares its msg_id" "error notice keeps the card before it"
 hook tests/unit/renderer/messageMerging.dom.test.tsx "  // fork(opencode)" "subagent card test"
+
+# Approval cards lose their buttons once their tool call has ended
+P=$D/renderer/pages/conversation/Messages/components/MessagePermission/PermissionRequestPanel.tsx
+hook "$P" "ended?: boolean; // fork(opencode)" "ended prop"
+hook "$P" "ended = false, // fork(opencode)" "ended default"
+hook "$P" "{/* fork(opencode): nothing left to answer once the call has ended */}" "marker above the buttons"
+checks=$((checks + 1))
+grep -qF "{!hasResponded && !ended && (" "$P" || miss "$P: buttons must be hidden once the call has ended"
+MP=$D/renderer/pages/conversation/Messages/components/MessagePermission/index.tsx
+hook "$MP" "import { useToolCallEnded } from '../../useToolCallEnded'; // fork(opencode)" "useToolCallEnded import"
+hook "$MP" "const ended = useToolCallEnded(call_id); // fork(opencode)" "ended lookup"
+hook "$MP" "ended={ended} // fork(opencode)" "ended passed on"
+AP=$D/renderer/pages/conversation/Messages/acp/MessageAcpPermission.tsx
+hook "$AP" "import { useToolCallEnded } from '../useToolCallEnded'; // fork(opencode)" "useToolCallEnded import"
+hook "$AP" "const ended = useToolCallEnded(toolCallId); // fork(opencode)" "ended lookup"
+hook "$AP" "ended={ended} // fork(opencode)" "ended passed on"
 
 # fork-owned source files carry the header
 for f in "${owned[@]}"; do

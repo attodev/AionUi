@@ -30,6 +30,7 @@ type PermissionRequestPanelProps = {
   detailLabelKey?: string;
   options: PermissionPanelOption[];
   onConfirm: (optionValue: string) => Promise<void>;
+  ended?: boolean; // fork(opencode)
 };
 
 export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
@@ -42,6 +43,7 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
   detailLabelKey,
   options,
   onConfirm,
+  ended = false, // fork(opencode)
 }) => {
   const { t } = useTranslation();
   const optionsIdentity = getPermissionOptionsIdentity(options);
@@ -125,7 +127,8 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
           </div>
         )}
 
-        {!hasResponded && (
+        {/* fork(opencode): nothing left to answer once the call has ended */}
+        {!hasResponded && !ended && (
           <>
             <fieldset className={styles.optionsFieldset} disabled={isResponding}>
               <legend id={optionsLabelId} className={styles.optionsLegend}>

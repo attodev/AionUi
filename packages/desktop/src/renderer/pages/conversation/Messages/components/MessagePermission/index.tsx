@@ -8,6 +8,7 @@ import { ipcBridge } from '@/common';
 import type { IMessagePermission } from '@/common/chat/chatLib';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useToolCallEnded } from '../../useToolCallEnded'; // fork(opencode)
 import { PermissionRequestPanel } from './PermissionRequestPanel';
 import {
   classifyLegacyPermission,
@@ -24,6 +25,7 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
   const content = message.content || ({} as IMessagePermission['content']);
   const { description, title, action, call_id, command_type } = content;
   const options = Array.isArray(content.options) ? content.options : [];
+  const ended = useToolCallEnded(call_id); // fork(opencode)
   const displayTitle = title || description || t('messages.permissionRequest');
 
   const panelOptions = useMemo<PermissionPanelOption[]>(
@@ -66,6 +68,7 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
       detail={command_type}
       options={panelOptions}
       onConfirm={handleConfirm}
+      ended={ended} // fork(opencode)
     />
   );
 });

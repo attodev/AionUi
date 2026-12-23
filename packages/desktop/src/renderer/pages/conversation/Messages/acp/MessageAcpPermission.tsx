@@ -11,6 +11,7 @@ import {
   normalizePermissionOperationKind,
   PermissionRequestPanel,
 } from '../components/MessagePermission';
+import { useToolCallEnded } from '../useToolCallEnded'; // fork(opencode)
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,6 +25,7 @@ const MessageAcpPermission: React.FC<MessageAcpPermissionProps> = React.memo(({ 
   const options = Array.isArray(content.options) ? content.options : [];
   const { t } = useTranslation();
   const toolCallId = tool_call?.tool_call_id;
+  const ended = useToolCallEnded(toolCallId); // fork(opencode)
 
   const panelOptions = useMemo(
     () =>
@@ -92,6 +94,7 @@ const MessageAcpPermission: React.FC<MessageAcpPermissionProps> = React.memo(({ 
       detailLabelKey={command ? undefined : 'messages.requestDetails'}
       options={panelOptions}
       onConfirm={handleConfirm}
+      ended={ended} // fork(opencode)
     />
   );
 });
