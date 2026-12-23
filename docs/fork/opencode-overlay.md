@@ -73,12 +73,12 @@ The shell switches to Chat whenever navigation state to `/guid` carries chat int
 ## Backend dependency
 
 The backend half is the AionCore "opencode overlay". It resolves the `opencode` executable in this
-order: env `AIONUI_OPENCODE_BIN`, then the bundled managed resources (pinned version 2.3.2; the bundle
+order: env `AIONUI_OPENCODE_BIN`, then the bundled managed resources (pinned version 2.6.7; the bundle
 is produced by `aioncore prepare-managed-resources` and located via env
 `AIONUI_BUNDLED_MANAGED_RESOURCES` or the packaged default), then `PATH`. The bundle is only
 consulted when AionCore runs with `--managed-resources-mode bundled`, which this app passes only
 when packaged; in an unpackaged development run point `AIONUI_OPENCODE_BIN` at the binary instead
-(for example `<bundle>/cli/opencode/2.3.2/linux-x64/opencode`). It also injects a
+(for example `<bundle>/cli/opencode/2.6.7/linux-x64/opencode`). It also injects a
 newapi-only provider config when spawning opencode, ignores the workspace's own `opencode.json`,
 and blanks any `OPENCODE_*` variables inherited from the user's shell (see
 `AionCore/docs/fork/opencode-overlay.md`). The model list comes from the managed provider
