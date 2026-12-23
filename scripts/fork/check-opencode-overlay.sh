@@ -82,6 +82,15 @@ else
   echo "note: ref feat/newapi-login not found, skipping GuidPage.tsx identity check"
 fi
 
+# Subagent cards do not split the live reply (text and thinking branch: two identical lines)
+M=$D/renderer/pages/conversation/Messages/hooks.ts
+hook "$M" "// fork(opencode): a subagent works alongside its parent" "subagent card helpers"
+hook "$M" "const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)" "text branch"
+hook "$M" "const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)" "thinking branch"
+checks=$((checks + 1))
+[[ $(grep -cF "lastIndexBeforeSubagentCards(list); // fork(opencode)" "$M") -eq 2 ]] || miss "$M: both the text and the thinking branch must look past subagent cards"
+hook tests/unit/renderer/messageMerging.dom.test.tsx "  // fork(opencode)" "subagent card test"
+
 # fork-owned source files carry the header
 for f in "${owned[@]}"; do
   case $f in *.ts|*.tsx) checks=$((checks + 1)); grep -qF "fork(opencode):" "$f" 2>/dev/null || miss "fork(opencode) header in $f";; esac

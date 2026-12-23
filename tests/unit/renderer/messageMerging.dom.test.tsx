@@ -8,11 +8,13 @@ import React, { type PropsWithChildren } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ipcBridge } from '@/common';
-import type { IMessageAcpToolCall, IMessageText, IMessageThinking } from '@/common/chat/chatLib';
+import type { IMessageAcpToolCall, IMessageText, IMessageThinking, TMessage } from '@/common/chat/chatLib';
 import {
   MessageListLoadingProvider,
   MessageListProvider,
   MessagePaginationProvider,
+  buildMessageIndex,
+  composeMessageWithIndex,
   useAddOrUpdateMessage,
   useMessageLstCache,
   useMessageList,
@@ -201,6 +203,47 @@ describe('message merging', () => {
     expect(result.current.messages.map((message) => message.type)).toEqual(['thinking', 'acp_tool_call', 'thinking']);
     expect((result.current.messages[0] as IMessageThinking).content.content).toBe('alphabeta');
     expect((result.current.messages[2] as IMessageThinking).content.content).toBe('gamma');
+  });
+
+  // fork(opencode)
+  it('keeps the reply and the thought whole when a subagent tool call lands in the middle', () => {
+    const toolCall = createToolCallMessage('ses_child:c1');
+    const childTool = {
+      ...toolCall,
+      content: {
+        ...toolCall.content,
+        _meta: { 'opencode/child-session': { id: 'ses_child', parentID: 'ses_parent', depth: 1 } },
+      },
+    } as IMessageAcpToolCall;
+    const childApproval = {
+      id: 'approval-1',
+      type: 'acp_permission',
+      msg_id: 'approval-1',
+      conversation_id: CONVERSATION_ID,
+      position: 'left',
+      content: { session_id: 'ses_parent', options: [], tool_call: { tool_call_id: 'ses_child:c1' } },
+    } as unknown as TMessage;
+    const compose = (messages: TMessage[]) => {
+      let list: TMessage[] = [];
+      for (const message of messages) list = composeMessageWithIndex(message, list, buildMessageIndex(list));
+      return list;
+    };
+
+    const text = compose([
+      createTextMessage('m1', 'Mountains rise high '),
+      childTool,
+      childApproval,
+      createTextMessage('m1', 'above the clouds.'),
+    ]);
+    expect(text.map((message) => message.type)).toEqual(['text', 'acp_tool_call', 'acp_permission']);
+    expect((text[0] as IMessageText).content.content).toBe('Mountains rise high above the clouds.');
+
+    const thinking = compose([createThinkingMessage('m1', 'let me '), childTool, createThinkingMessage('m1', 'wait')]);
+    expect(thinking.map((message) => message.type)).toEqual(['thinking', 'acp_tool_call']);
+    expect((thinking[0] as IMessageThinking).content.content).toBe('let me wait');
+
+    const nextSegment = compose([createTextMessage('m1', 'one'), childTool, createTextMessage('m2', 'two')]);
+    expect(nextSegment.map((message) => message.type)).toEqual(['text', 'acp_tool_call', 'text']);
   });
 
   it('merges thinking done updates into the existing thinking message instead of appending a completion message', async () => {

@@ -135,6 +135,20 @@ const sanitizeMessageForList = (message: TMessage): TMessage =>
     ? ({ ...message, content: sanitizeAcpToolCallContent(message.content) } as TMessage)
     : message;
 
+// fork(opencode): a subagent works alongside its parent, so its tool cards and their
+// approval cards land in the middle of the parent's sentence. The backend keeps that
+// sentence one message; look past those cards so the live list does too.
+const isCardFromSubagent = (message: TMessage): boolean =>
+  message.type === 'acp_permission' ||
+  (message.type === 'acp_tool_call' &&
+    (message.content as { _meta?: Record<string, unknown> })?._meta?.['opencode/child-session'] !== undefined);
+
+const lastIndexBeforeSubagentCards = (list: TMessage[]): number => {
+  let idx = list.length - 1;
+  while (idx > 0 && isCardFromSubagent(list[idx])) idx -= 1;
+  return idx;
+};
+
 // 使用索引优化的消息合并函数
 // Index-optimized message compose function
 export function composeMessageWithIndex(
@@ -308,11 +322,13 @@ export function composeMessageWithIndex(
       }
     }
 
-    if (last.type === 'text' && last.msg_id === message.msg_id) {
+    const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)
+    const open = list[openIdx];
+    if (open.type === 'text' && open.msg_id === message.msg_id) {
       const newList = list.slice();
-      newList[newList.length - 1] = {
-        ...last,
-        content: mergeTextMessageContent(last.content, message.content),
+      newList[openIdx] = {
+        ...open,
+        content: mergeTextMessageContent(open.content, message.content),
       };
       return newList;
     }
@@ -346,14 +362,16 @@ export function composeMessageWithIndex(
       }
     }
 
-    if (last.type === 'thinking' && last.msg_id === message.msg_id) {
+    const openIdx = lastIndexBeforeSubagentCards(list); // fork(opencode)
+    const open = list[openIdx];
+    if (open.type === 'thinking' && open.msg_id === message.msg_id) {
       const newList = list.slice();
-      newList[newList.length - 1] = {
-        ...last,
+      newList[openIdx] = {
+        ...open,
         content: {
-          ...last.content,
-          content: last.content.content + message.content.content,
-          subject: message.content.subject || last.content.subject,
+          ...open.content,
+          content: open.content.content + message.content.content,
+          subject: message.content.subject || open.content.subject,
         },
       };
       return newList;
